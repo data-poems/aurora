@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Northern Veils - Aurora Flow Field</title>
+    <meta name="description" content="Interactive visualization of Aurora Borealis power history from NOAA data. Watch the Northern Lights dance through 6 hours of real geomagnetic activity.">
+
+    <!-- Open Graph -->
+    <meta property="og:title" content="Aurora Borealis - Northern Veils">
+    <meta property="og:description" content="Interactive visualization of Aurora Borealis power history. Watch the Northern Lights dance through 6 hours of real NOAA geomagnetic data.">
+    <meta property="og:image" content="https://dr.eamer.dev/datavis/poems/aurora/social-card.png">
+    <meta property="og:url" content="https://dr.eamer.dev/datavis/poems/aurora/">
+    <meta property="og:type" content="website">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Aurora Borealis - Northern Veils">
+    <meta name="twitter:description" content="Interactive visualization of Aurora Borealis power history from real NOAA geomagnetic data.">
+    <meta name="twitter:image" content="https://dr.eamer.dev/datavis/poems/aurora/social-card.png">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <style>
+        :root {
+            --bg-0: #080a0d;
+            --bg-1: #0f1318;
+            --ink: #e8eaed;
+            --muted: #6b7280;
+            --aurora-1: #00ff6a;
+            --aurora-2: #00f5ff;
+            --aurora-3: #ff38c7;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            height: 100vh;
+            background: radial-gradient(ellipse at top, #0a1a20 0%, var(--bg-0) 50%);
+            color: var(--ink);
+            font-family: "Space Grotesk", sans-serif;
+            overflow: hidden;
+            font-size: 15px;
+        }
+
+        svg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .header {
+            position: absolute;
+            left: 24px;
+            top: 24px;
+            pointer-events: none;
+            z-index: 10;
+            text-transform: uppercase;
+        }
+
+        .header h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            margin-bottom: 8px;
+            color: #fff;
+        }
+
+        .header .stat {
+            font-family: "DM Mono", monospace;
+            font-size: 0.9rem;
+            color: var(--aurora-2);
+            letter-spacing: 0.1em;
+        }
+
+        .info {
+            position: fixed;
+            bottom: 24px;
+            left: 24px;
+            font-family: "DM Mono", monospace;
+            font-size: 0.8rem;
+            color: #fff;
+            letter-spacing: 0.1em;
+            z-index: 10;
+            text-transform: uppercase;
+        }
+
+        /* Hide old live badge */
+        .live { display: none; }
+
+        .help-btn {
+            position: absolute;
+            right: 24px;
+            bottom: 24px;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            background: rgba(10, 15, 20, 0.65);
+            color: var(--ink);
+            font-size: 16px;
+            font-family: "DM Mono", monospace;
+            cursor: pointer;
+            z-index: 12;
+            transition: border 0.2s ease, background 0.2s ease;
+        }
+
+        .help-btn:hover {
+            border-color: rgba(255, 255, 255, 0.35);
+            background: rgba(12, 18, 24, 0.8);
+        }
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(6, 8, 12, 0.7);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+            z-index: 30;
+        }
+
+        .modal-overlay.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal {
+            background: #0b1117;
+            border: 1px solid rgba(0, 245, 255, 0.2);
+            border-radius: 16px;
+            padding: 24px;
+            max-width: 420px;
+            width: calc(100% - 48px);
+            color: var(--ink);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            transform: translateY(8px);
+            transition: transform 0.2s ease;
+        }
+
+        .modal-overlay.visible .modal {
+            transform: translateY(0);
+        }
+
+        .modal h2 {
+            font-size: 1.2rem;
+            margin-bottom: 8px;
+        }
+
+        .modal p {
+            font-size: 0.95rem;
+            line-height: 1.6;
+            color: #c0ced6;
+        }
+
+        .modal ul {
+            margin-top: 12px;
+            padding-left: 18px;
+            color: #b1c0c9;
+            font-size: 0.9rem;
+        }
+
+        .modal a {
+            color: #6ee7ff;
+            text-decoration: none;
+        }
+
+        .modal a:hover {
+            text-decoration: underline;
+        }
+
+        .modal .close-btn {
+            margin-top: 18px;
+            background: rgba(16, 185, 129, 0.2);
+            border: 1px solid rgba(16, 185, 129, 0.5);
+            color: #d1fae5;
+            padding: 8px 14px;
+            border-radius: 999px;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+
+        .tooltip {
+            position: fixed;
+            pointer-events: none;
+            background: rgba(8, 10, 13, 0.9);
+            border: 1px solid rgba(50, 255, 155, 0.45);
+            padding: 8px 10px;
+            border-radius: 8px;
+            font-size: 12px;
+            line-height: 1.5;
+            color: var(--ink);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+            opacity: 0;
+            transform: translateY(6px);
+            transition: opacity 0.15s ease, transform 0.15s ease;
+            z-index: 20;
+            min-width: 180px;
+        }
+
+        .tooltip strong {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+
+        .streamline-hit {
+            fill: none;
+            stroke: transparent;
+            stroke-width: 20;
+            cursor: pointer;
+        }
+
+        .time-marker {
+            stroke: rgba(255, 255, 255, 0.08);
+            stroke-width: 1;
+        }
+
+        .time-label {
+            fill: rgba(255, 255, 255, 0.25);
+            font-family: "DM Mono", monospace;
+            font-size: 10px;
+            text-anchor: end;
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                left: 16px;
+                top: 16px;
+            }
+            .header h1 {
+                font-size: 1.2rem;
+            }
+            .header .stat {
+                font-size: 0.75rem;
+            }
+            .info {
+                left: 16px;
+                bottom: 16px;
+                font-size: 0.65rem;
+                max-width: 200px;
+            }
+            .help-btn {
+                right: 16px;
+                bottom: 16px;
+            }
+            .modal {
+                padding: 20px;
+                width: calc(100% - 32px);
+            }
+        }
+    </style>
+</head>
+<body>
+    <svg id="svg"></svg>
+
+    <div class="header">
+        <h1>Aurora Borealis</h1>
+        <div class="stat">Hemispheric Power: <span id="hp-val">--</span> GW</div>
+    </div>
+
+    <!-- Old live container removed/hidden -->
+
+    <button class="help-btn" id="help-btn" aria-label="About this visualization">?</button>
+    <div class="modal-overlay" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal">
+            <h2 id="modal-title">What is this?</h2>
+            <p>
+                This is a visual history of the Northern Lights (Aurora Borealis) from <strong>00:00 to 06:00 UTC on Jan 20, 2026</strong>.
+            </p>
+            <h3>How to read it:</h3>
+            <ul>
+                <li><strong>Each Line:</strong> Shows a 5-minute snapshot of the aurora's power.</li>
+                <li><strong>The Stack:</strong> Time flows downwards. The lines at the top are from the past, and the bottom line is happening right now.</li>
+                <li><strong>Height & Color:</strong> The taller and brighter the line, the stronger the aurora was at that moment.</li>
+            </ul>
+            <p>
+                Green lines mean it's quiet. Purple or tall waves mean the aurora is active and strong.
+            </p>
+            <ul>
+                <li><a href="https://services.swpc.noaa.gov/text/aurora-nowcast-hemi-power.txt" target="_blank" rel="noopener">Source: NOAA</a></li>
+                <li><a href="https://lukesteuber.com" target="_blank" rel="noopener">Created by Luke Steuber</a></li>
+                <li><a href="https://dr.eamer.dev/datavis" target="_blank" rel="noopener">More Visualizations</a></li>
+            </ul>
+            <button class="close-btn" id="close-modal">Got it</button>
+        </div>
+    </div>
+
+    <div class="info">
+        Aurora Borealis Power History (NOAA) | 00:00 - 06:00 UTC
+    </div>
+
+    <script>
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+
+        const svg = d3.select("#svg")
+            .attr("viewBox", [0, 0, width, height]);
+
+        // Gradient definitions
+        const defs = svg.append("defs");
+
+        function createAuroraGradient(id, color1, color2) {
+            const gradient = defs.append("linearGradient")
+                .attr("id", id)
+                .attr("gradientUnits", "userSpaceOnUse")
+                .attr("x1", "0%")
+                .attr("y1", "0%")
+                .attr("x2", "0%")
+                .attr("y2", "100%");
+
+            gradient.append("stop")
+                .attr("offset", "0%")
+                .attr("stop-color", color1)
+                .attr("stop-opacity", 0.7);
+
+            gradient.append("stop")
+                .attr("offset", "50%")
+                .attr("stop-color", color2)
+                .attr("stop-opacity", 0.5);
+
+            gradient.append("stop")
+                .attr("offset", "100%")
+                .attr("stop-color", color1)
+                .attr("stop-opacity", 0.2);
+
+            return `url(#${id})`;
+        }
+
+        createAuroraGradient("aurora-green", "#00ff6a", "#00f5ff");
+        createAuroraGradient("aurora-blue", "#00f5ff", "#2a7bff");
+        createAuroraGradient("aurora-purple", "#8d3bff", "#ff38c7");
+
+        const parseTimeLegacy = d3.utcParse("%Y-%m-%d %H:%M:%S");
+        const parseTimeIso = d3.utcParse("%Y-%m-%dT%H:%M:%S");
+        const formatTime = d3.utcFormat("%Y-%m-%d %H:%M UTC");
+
+        const tooltip = d3.select("body")
+            .append("div")
+            .attr("class", "tooltip");
+
+        const hpValEl = document.getElementById("hp-val");
+
+        const helpBtn = document.getElementById("help-btn");
+        const modal = document.getElementById("modal");
+        const closeModal = document.getElementById("close-modal");
+
+        let hoverTimeout = null;
+        let pinned = null;
+
+        function showTooltip(d) {
+            const time = parseTimeIso(d.data.time_tag) || parseTimeLegacy(d.data.time_tag);
+            const changeText = d.delta ? `<span style="color: ${d.delta > 0 ? '#10b981' : '#ef4444'}">Δ ${d.delta > 0 ? '+' : ''}${d.delta.toFixed(1)} GW</span>` : "";
+
+            tooltip
+                .style("opacity", 1)
+                .style("transform", "translateY(0)")
+                .html(`
+                    <strong>${time ? formatTime(time) : d.data.time_tag}</strong>
+                    <div style="margin-top: 6px; display: grid; grid-template-columns: auto auto; gap: 2px 12px;">
+                        <span style="color: var(--muted)">North:</span>
+                        <span>${d.data.north_power} GW</span>
+                        <span style="color: var(--muted)">South:</span>
+                        <span>${d.data.south_power} GW</span>
+                        <span style="color: var(--muted)">Activity:</span>
+                        <span style="color: ${d.data.activity === 'Active' ? '#00ff6a' : d.data.activity === 'Storm' ? '#ff38c7' : '#6b7280'}">${d.data.activity}</span>
+                    </div>
+                    ${changeText ? `<div style="margin-top: 6px; font-size: 11px;">${changeText}</div>` : ''}
+                `);
+        }
+
+        function hideTooltip() {
+            tooltip
+                .style("opacity", 0)
+                .style("transform", "translateY(6px)");
+        }
+
+        d3.json("data/ovation.json").then(data => {
+            const sorted = data
+                .map(d => ({
+                    ...d,
+                    parsedTime: parseTimeIso(d.time_tag) || parseTimeLegacy(d.time_tag)
+                }))
+                .sort((a, b) => {
+                    if (a.parsedTime && b.parsedTime) {
+                        return a.parsedTime - b.parsedTime;
+                    }
+                    return 0;
+                });
+
+            const deltas = sorted.map((d, i) => {
+                if (i === 0) return 0;
+                const prev = sorted[i - 1];
+                if (typeof d.north_power !== "number" || typeof prev.north_power !== "number") {
+                    return 0;
+                }
+                return Math.abs(d.north_power - prev.north_power);
+            });
+
+            const deltaExtent = d3.extent(deltas);
+            const deltaScale = d3.scaleLinear()
+                .domain(deltaExtent[0] == null ? [0, 5] : deltaExtent)
+                .range([0.002, 0.005])
+                .nice();
+
+            // HPI typically ranges 10-100+, rarely > 200
+            const powerExtent = d3.extent(sorted, d => d.north_power);
+            const intensityScale = d3.scaleLinear()
+                .domain(powerExtent[0] == null ? [0, 100] : [10, 120]) // Baseline 10GW to 120GW
+                .range([0.2, 1.2])
+                .clamp(true);
+
+            const colorForPower = (gw) => {
+                if (gw < 30) return "url(#aurora-green)";
+                if (gw < 60) return "url(#aurora-blue)";
+                return "url(#aurora-purple)";
+            };
+
+            const streamlines = sorted.map((d, i) => {
+                // Create flowing streamline paths
+                const baseY = (i / sorted.length) * height;
+                const intensity = intensityScale(d.north_power ?? 0);
+                const amplitude = 40 + Math.random() * 60 * intensity;
+                const frequency = 0.003 + Math.random() * 0.004;
+                
+                // Simplified points (y will be updated in animation)
+                const points = [];
+                for (let x = -50; x <= width + 50; x += 10) {
+                    points.push([x, baseY]);
+                }
+
+                // Interpolate colors based on power directly (Solid color)
+                const powerT = Math.min(Math.max((d.north_power - 15) / 100, 0), 1);
+                const color = d3.interpolateRgb("#00ff6a", "#ff38c7")(powerT); // Green to Purple
+
+                return {
+                    points,
+                    color: color,
+                    intensity,
+                    phase: Math.random() * Math.PI * 2,
+                    frequency,
+                    baseY, // Store for animation
+                    amplitude, // Store for animation
+                    data: d
+                };
+            });
+
+            const latest = sorted[sorted.length - 1];
+
+            if (latest) {
+                hpValEl.textContent = latest.north_power;
+            }
+
+            // Add time markers (hourly divisions)
+            const timeExtent = d3.extent(sorted, d => d.parsedTime);
+            if (timeExtent[0] && timeExtent[1]) {
+                const hourFormat = d3.utcFormat("%H:%M");
+                const hours = d3.utcHours(timeExtent[0], timeExtent[1]);
+
+                const markerGroup = svg.append("g").attr("class", "time-markers");
+
+                hours.forEach(hour => {
+                    // Find position based on time
+                    const hourTime = hour.getTime();
+                    const startTime = timeExtent[0].getTime();
+                    const endTime = timeExtent[1].getTime();
+                    const progress = (hourTime - startTime) / (endTime - startTime);
+                    const y = progress * height;
+
+                    // Horizontal line
+                    markerGroup.append("line")
+                        .attr("class", "time-marker")
+                        .attr("x1", 0)
+                        .attr("x2", width)
+                        .attr("y1", y)
+                        .attr("y2", y);
+
+                    // Time label
+                    markerGroup.append("text")
+                        .attr("class", "time-label")
+                        .attr("x", width - 12)
+                        .attr("y", y - 6)
+                        .text(hourFormat(hour) + " UTC");
+                });
+            }
+
+            const line = d3.line()
+                .x(d => d[0])
+                .y(d => d[1])
+                .curve(d3.curveCatmullRom.alpha(0.5));
+
+            const group = svg.append("g");
+            const paths = group
+                .selectAll("path.streamline")
+                .data(streamlines)
+                .join("path")
+                .attr("class", "streamline")
+                .attr("d", d => line(d.points))
+                .attr("fill", "none")
+                .attr("stroke", d => d.color)
+                .attr("stroke-width", d => 1.5 + d.intensity * 3)
+                .attr("stroke-linecap", "round")
+                .attr("opacity", d => 0.5 + d.intensity * 0.5)
+                .style("filter", "blur(1px)"); // Keep slight soft glow
+
+            const hitPaths = group
+                .selectAll("path.streamline-hit")
+                .data(streamlines)
+                .join("path")
+                .attr("class", "streamline-hit")
+                .attr("d", d => line(d.points));
+
+            function clearActive() {
+                paths.classed("active", false);
+                paths.attr("opacity", d => 0.5 + d.intensity * 0.5);
+            }
+
+            function setActive(d) {
+                clearActive();
+                paths.filter(p => p === d).classed("active", true);
+                paths.filter(p => p === d).attr("opacity", 1);
+            }
+
+            hitPaths
+                .on("mouseenter", (event, d) => {
+                    if (hoverTimeout) {
+                        clearTimeout(hoverTimeout);
+                        hoverTimeout = null;
+                    }
+                    if (pinned && pinned !== d) {
+                        return;
+                    }
+                    setActive(d);
+                    showTooltip(d);
+                })
+                .on("mousemove", (event, d) => {
+                    if (pinned && pinned !== d) {
+                        return;
+                    }
+                    tooltip
+                        .style("left", `${event.clientX + 14}px`)
+                        .style("top", `${event.clientY + 14}px`);
+                })
+                .on("mouseleave", (event, d) => {
+                    if (pinned && pinned !== d) {
+                        return;
+                    }
+                    hoverTimeout = setTimeout(() => {
+                        if (!pinned) {
+                            clearActive();
+                            hideTooltip();
+                        }
+                    }, 500);
+                })
+                .on("click", (event, d) => {
+                    event.stopPropagation();
+                    if (pinned === d) {
+                        pinned = null;
+                        clearActive();
+                        hideTooltip();
+                        return;
+                    }
+                    pinned = d;
+                    setActive(d);
+                    showTooltip(d);
+                });
+
+            svg.on("click", () => {
+                if (!pinned) return;
+                pinned = null;
+                clearActive();
+                hideTooltip();
+            });
+
+            // Animate the aurora
+            function animate() {
+                const time = Date.now() * 0.0005;
+
+                paths.attr("d", function(d) {
+                    const animated = d.points.map(([x, origY]) => {
+                        const wave = Math.sin(time + d.phase + x * d.frequency) * d.amplitude;
+                        return [x, d.baseY + wave];
+                    });
+                    return line(animated);
+                });
+
+                // Keep hit paths in sync with visible paths
+                hitPaths.attr("d", function(d) {
+                    const animated = d.points.map(([x, origY]) => {
+                        const wave = Math.sin(time + d.phase + x * d.frequency) * d.amplitude;
+                        return [x, d.baseY + wave];
+                    });
+                    return line(animated);
+                });
+
+                requestAnimationFrame(animate);
+            }
+
+            animate();
+        });
+
+        helpBtn.addEventListener("click", () => {
+            modal.classList.add("visible");
+        });
+
+        closeModal.addEventListener("click", () => {
+            modal.classList.remove("visible");
+        });
+
+        modal.addEventListener("click", (event) => {
+            if (event.target === modal) {
+                modal.classList.remove("visible");
+            }
+        });
+
+        document.addEventListener("keydown", (event) => {
+            if (event.key === "Escape") {
+                modal.classList.remove("visible");
+                pinned = null;
+                hideTooltip();
+            }
+        });
+
+    </script>
+</body>
+</html>
