@@ -1,5 +1,8 @@
 # AURORA
 
+[![Live Site](https://img.shields.io/badge/live-dr.eamer.dev-00ffaa)](https://dr.eamer.dev/datavis/poems/aurora/)
+[![MIT License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
 Aurora Borealis power history from NOAA geomagnetic data. Watch the Northern Lights dance through 6 hours of real activity. Flow field particles mimic the aurora's natural movement patterns using NOAA's Ovation Aurora data.
 
 ## Features
@@ -48,5 +51,8 @@ https://www.swpc.noaa.gov/products/aurora-30-minute-forecast
 
 ## Author
 
-Luke Steuber
-https://lukesteuber.com
+Luke Steuber — [dr.eamer.dev](https://dr.eamer.dev) — [@lukesteuber.com](https://bsky.app/profile/lukesteuber.com)
+
+## License
+
+MIT
