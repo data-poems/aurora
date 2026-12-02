@@ -5,11 +5,11 @@
     <link rel="icon" type="image/x-icon" href="/assets/images/favicon.ico">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Northern Veils - Aurora Flow Field</title>
-    <meta name="description" content="Interactive visualization of Aurora Borealis power history from NOAA data. Watch the Northern Lights dance through 6 hours of real geomagnetic activity.">
+    <meta name="description" content="Animated SVG streamlines of a fixed aurora power-history snapshot for January 20, 2026, from 00:00 through 05:55 UTC.">
 
     <!-- Open Graph -->
     <meta property="og:title" content="Aurora Borealis - Northern Veils">
-    <meta property="og:description" content="Interactive visualization of Aurora Borealis power history. Watch the Northern Lights dance through 6 hours of real NOAA geomagnetic data.">
+    <meta property="og:description" content="Animated SVG streamlines of a fixed aurora power-history snapshot for January 20, 2026, from 00:00 through 05:55 UTC.">
     <meta property="og:image" content="https://dr.eamer.dev/datavis/poems/aurora/social-card.png">
     <meta property="og:url" content="https://dr.eamer.dev/datavis/poems/aurora/">
     <meta property="og:type" content="website">
@@ -17,7 +17,7 @@
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Aurora Borealis - Northern Veils">
-    <meta name="twitter:description" content="Interactive visualization of Aurora Borealis power history from real NOAA geomagnetic data.">
+    <meta name="twitter:description" content="Animated SVG streamlines of a fixed aurora power-history snapshot for January 20, 2026, from 00:00 through 05:55 UTC.">
     <meta name="twitter:image" content="https://dr.eamer.dev/datavis/poems/aurora/social-card.png">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -88,9 +88,6 @@
             z-index: 10;
             text-transform: uppercase;
         }
-
-        /* Hide old live badge */
-        .live { display: none; }
 
         .help-btn {
             position: absolute;
@@ -266,27 +263,24 @@
         <div class="stat">Hemispheric Power: <span id="hp-val">--</span> GW</div>
     </div>
 
-    <!-- Old live container removed/hidden -->
-
     <button class="help-btn" id="help-btn" aria-label="About this visualization">?</button>
     <div class="modal-overlay" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
         <div class="modal">
             <h2 id="modal-title">What is this?</h2>
             <p>
-                This is a visual history of the Northern Lights (Aurora Borealis) from <strong>00:00 to 06:00 UTC on Jan 20, 2026</strong>.
+                This is an animated view of a fixed aurora power-history snapshot from <strong>00:00 through 05:55 UTC on January 20, 2026</strong>. It does not show current readings.
             </p>
             <h3>How to read it:</h3>
             <ul>
-                <li><strong>Each Line:</strong> Shows a 5-minute snapshot of the aurora's power.</li>
-                <li><strong>The Stack:</strong> Time flows downwards. The lines at the top are from the past, and the bottom line is happening right now.</li>
-                <li><strong>Height & Color:</strong> The taller and brighter the line, the stronger the aurora was at that moment.</li>
+                <li><strong>Each Line:</strong> Shows one bundled power record, mostly spaced five minutes apart. The 00:55 UTC record is missing.</li>
+                <li><strong>The Stack:</strong> Time flows downward, from the earliest bundled record at the top to the final record at the bottom.</li>
+                <li><strong>Color & Thickness:</strong> Greener, thinner lines represent lower northern power; more purple, thicker lines represent higher power, up to the display's limits.</li>
             </ul>
             <p>
-                Green lines mean it's quiet. Purple or tall waves mean the aurora is active and strong.
+                Wave motion is decorative, with randomized heights. Hover for the recorded values or click a line to pin its tooltip. The header shows northern power from the final bundled record.
             </p>
             <ul>
-                <li><a href="https://services.swpc.noaa.gov/text/aurora-nowcast-hemi-power.txt" target="_blank" rel="noopener">Source: NOAA</a></li>
-                <li><a href="https://lukesteuber.com" target="_blank" rel="noopener">Created by Luke Steuber</a></li>
+                <li><a href="https://services.swpc.noaa.gov/text/aurora-nowcast-hemi-power.txt" target="_blank" rel="noopener">Attributed source: NOAA hemispheric power feed</a></li>
                 <li><a href="https://dr.eamer.dev/datavis" target="_blank" rel="noopener">More Visualizations</a></li>
             </ul>
             <button class="close-btn" id="close-modal">Got it</button>
@@ -294,7 +288,7 @@
     </div>
 
     <div class="info">
-        Aurora Borealis Power History (NOAA) | 00:00 - 06:00 UTC
+        Aurora Power Snapshot | January 20, 2026 | 00:00 - 05:55 UTC
     </div>
 
     <script>
@@ -303,40 +297,6 @@
 
         const svg = d3.select("#svg")
             .attr("viewBox", [0, 0, width, height]);
-
-        // Gradient definitions
-        const defs = svg.append("defs");
-
-        function createAuroraGradient(id, color1, color2) {
-            const gradient = defs.append("linearGradient")
-                .attr("id", id)
-                .attr("gradientUnits", "userSpaceOnUse")
-                .attr("x1", "0%")
-                .attr("y1", "0%")
-                .attr("x2", "0%")
-                .attr("y2", "100%");
-
-            gradient.append("stop")
-                .attr("offset", "0%")
-                .attr("stop-color", color1)
-                .attr("stop-opacity", 0.7);
-
-            gradient.append("stop")
-                .attr("offset", "50%")
-                .attr("stop-color", color2)
-                .attr("stop-opacity", 0.5);
-
-            gradient.append("stop")
-                .attr("offset", "100%")
-                .attr("stop-color", color1)
-                .attr("stop-opacity", 0.2);
-
-            return `url(#${id})`;
-        }
-
-        createAuroraGradient("aurora-green", "#00ff6a", "#00f5ff");
-        createAuroraGradient("aurora-blue", "#00f5ff", "#2a7bff");
-        createAuroraGradient("aurora-purple", "#8d3bff", "#ff38c7");
 
         const parseTimeLegacy = d3.utcParse("%Y-%m-%d %H:%M:%S");
         const parseTimeIso = d3.utcParse("%Y-%m-%dT%H:%M:%S");
@@ -357,7 +317,6 @@
 
         function showTooltip(d) {
             const time = parseTimeIso(d.data.time_tag) || parseTimeLegacy(d.data.time_tag);
-            const changeText = d.delta ? `<span style="color: ${d.delta > 0 ? '#10b981' : '#ef4444'}">Δ ${d.delta > 0 ? '+' : ''}${d.delta.toFixed(1)} GW</span>` : "";
 
             tooltip
                 .style("opacity", 1)
@@ -372,7 +331,6 @@
                         <span style="color: var(--muted)">Activity:</span>
                         <span style="color: ${d.data.activity === 'Active' ? '#00ff6a' : d.data.activity === 'Storm' ? '#ff38c7' : '#6b7280'}">${d.data.activity}</span>
                     </div>
-                    ${changeText ? `<div style="margin-top: 6px; font-size: 11px;">${changeText}</div>` : ''}
                 `);
         }
 
@@ -395,33 +353,12 @@
                     return 0;
                 });
 
-            const deltas = sorted.map((d, i) => {
-                if (i === 0) return 0;
-                const prev = sorted[i - 1];
-                if (typeof d.north_power !== "number" || typeof prev.north_power !== "number") {
-                    return 0;
-                }
-                return Math.abs(d.north_power - prev.north_power);
-            });
-
-            const deltaExtent = d3.extent(deltas);
-            const deltaScale = d3.scaleLinear()
-                .domain(deltaExtent[0] == null ? [0, 5] : deltaExtent)
-                .range([0.002, 0.005])
-                .nice();
-
             // HPI typically ranges 10-100+, rarely > 200
             const powerExtent = d3.extent(sorted, d => d.north_power);
             const intensityScale = d3.scaleLinear()
                 .domain(powerExtent[0] == null ? [0, 100] : [10, 120]) // Baseline 10GW to 120GW
                 .range([0.2, 1.2])
                 .clamp(true);
-
-            const colorForPower = (gw) => {
-                if (gw < 30) return "url(#aurora-green)";
-                if (gw < 60) return "url(#aurora-blue)";
-                return "url(#aurora-purple)";
-            };
 
             const streamlines = sorted.map((d, i) => {
                 // Create flowing streamline paths

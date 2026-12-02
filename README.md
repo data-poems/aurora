@@ -1,58 +1,66 @@
 # AURORA
 
-[![Live Site](https://img.shields.io/badge/live-dr.eamer.dev-00ffaa)](https://dr.eamer.dev/datavis/poems/aurora/)
-[![MIT License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[View the visualization](https://dr.eamer.dev/datavis/poems/aurora/)
 
-Aurora Borealis power history from NOAA geomagnetic data. Watch the Northern Lights dance through 6 hours of real activity. Flow field particles mimic the aurora's natural movement patterns using NOAA's Ovation Aurora data.
+I visualize a fixed January 20, 2026 aurora power-history snapshot as animated SVG streamlines. The bundled data covers 00:00 through 05:55 UTC; the page does not fetch current readings.
 
 ## Features
 
-- **NOAA data**: Real geomagnetic activity measurements
-- **Flow field physics**: Particle-based aurora simulation
-- **6-hour history**: Recent aurora power readings
-- **Color gradient**: Aurora green (#00ff6a) to cyan (#00f5ff) to magenta (#ff38c7)
-- **Interactive**: Hover to see data points
-- **Responsive**: Works on desktop and mobile
+- **Animated streamlines**: Sine waves with randomized phases and amplitudes
+- **Power encoding**: Northern hemispheric power controls color, thickness, opacity, and the range of wave amplitudes
+- **Color range**: Aurora green (#00ff6a) to magenta (#ff38c7)
+- **Interactive**: Hover to see timestamps, northern and southern power, and activity labels; click a line to pin its tooltip
+- **Time markers**: Hourly UTC labels, with earlier records at the top
 
 ## Technical Stack
 
-- **D3.js v7**: Data-driven rendering
+- **D3.js v7**: Data-driven rendering, loaded from `d3js.org`
 - **SVG**: Vector graphics for smooth scaling
-- **Space Grotesk font**: Modern geometric sans-serif
-- **DM Mono**: Monospaced data display
+- **Space Grotesk and DM Mono**: Fonts loaded from Google Fonts
+
+D3 and the fonts are third-party dependencies loaded remotely, not vendored in this repository. The page also loads GoatCounter analytics from `stats.dr.eamer.dev`. Rendering requires network access to D3; fonts fall back to local sans-serif and monospace fonts if unavailable.
 
 ## Files
 
 - `index.html` - Complete single-file application
-- `data/ovation.json` - NOAA Ovation Aurora dataset
+- `data/ovation.json` - Bundled power-history snapshot attributed to NOAA
 - `social-card.png` - Open Graph image
 
 ## Data Structure
 
-NOAA Ovation Aurora format:
+The bundled file is an array of records in this format:
 ```json
-{
-  "forecast_time": "2025-01-20T23:37:00Z",
-  "hemispheric_power": 34.5
-}
+[
+  {
+    "time_tag": "2026-01-20 00:00:00",
+    "north_power": 21.0,
+    "south_power": 19.0,
+    "activity": "Active",
+    "intensity": 0.21
+  }
+]
 ```
+
+`time_tag` is interpreted as UTC, and both power fields are in gigawatts (GW). Tooltips display `activity` as supplied in the file. The renderer computes its own intensity from `north_power`; it does not use the stored `intensity` field.
 
 ## Local Development
 
+From the repository root, serve the static files with Python 3:
+
 ```bash
 python3 -m http.server 8000
-# Visit http://localhost:8000
 ```
+
+Open `http://localhost:8000`. There is no build step or package installation.
 
 ## Data Source
 
-NOAA Space Weather Prediction Center - Ovation Aurora Model
-https://www.swpc.noaa.gov/products/aurora-30-minute-forecast
+The existing source attribution points to [NOAA Space Weather Prediction Center's hemispheric power feed](https://services.swpc.noaa.gov/text/aurora-nowcast-hemi-power.txt) and [Ovation Aurora Model](https://www.swpc.noaa.gov/products/aurora-30-minute-forecast). The repository includes no original download, retrieval timestamp, or processing script documenting how the bundled JSON was derived.
 
-## Author
+## Current Limits
 
-Luke Steuber — [dr.eamer.dev](https://dr.eamer.dev) — [@lukesteuber.com](https://bsky.app/profile/lukesteuber.com)
+The snapshot is static and mostly sampled every five minutes, with no record at 00:55 UTC. Line motion is decorative, not a physical simulation or a forecast of where auroras are visible. The header shows northern power from the final bundled record. Colors and intensity saturate at higher power values, and randomized wave heights do not provide an exact power scale.
 
 ## License
 
-MIT
+MIT. See [LICENSE](LICENSE).
